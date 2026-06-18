@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>📝 Quick Note Taker</title>
+    <style>
+        /* ─── CSS Variables (Light Mode) ─── */
+        
+         :root {
+            --bg-primary: #f4f4f4;
+            --bg-sidebar: #243447;
+            --bg-editor: #ffffff;
+            --bg-note-item: #34495e;
+            --bg-note-item-hover: #3d566e;
+            --bg-note-item-active: #316357;
+            --text-primary: #000000;
+            --text-sidebar: #ffffff;
+            --text-muted: #999999;
+            --border-color: #cccccc;
+            --button-bg: #316357;
+            --button-hover: #3d7a6b;
+        }
+        /* ─── CSS Variables (Dark Mode override) ─── */
+        
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-sidebar: #141414;
+            --bg-editor: #252525;
+            --bg-note-item: #2a2a2a;
+            --bg-note-item-hover: #333333;
+            --bg-note-item-active: #316357;
+            --text-primary: #f0f0f0;
+            --text-sidebar: #dddddd;
+            --text-muted: #777777;
+            --border-color: #444444;
+            --button-bg: #316357;
+            --button-hover: #3d7a6b;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            font-family: system-ui, Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+        }
+        
+        #app {
+            display: flex;
+            height: 100vh;
+        }
+        /* ─── Sidebar ─── */
+        
+        #sidebar {
+            width: 280px;
+            background: var(--bg-sidebar);
+            color: var(--text-sidebar);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 8px;
+            overflow-y: auto;
+        }
+        
+        #sidebar h2 {
+            margin: 0 0 4px 0;
+        }
+        
+        #new-note {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            background: #2ecc71;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        
+        #new-note:hover {
+            background: #27ae60;
+        }
+        /* ─── Search & Category Filters ─── */
+        
+        #search,
+        #category-filter {
+            padding: 7px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-note-item);
+            color: var(--text-sidebar);
+            font-size: 13px;
+            width: 100%;
+        }
+        
+        #notes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+        /* ─── Note items ─── */
+        
+        .note-item {
+            background: var(--bg-note-item);
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+        
+        .note-item:hover {
+            background: var(--bg-note-item-hover);
+        }
+        
+        .note-item.active {
+            border-left: 4px solid #2ecc71;
+            background: var(--bg-note-item-active);
+        }
+        
+        .note-item-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+            word-break: break-word;
+            color: var(--text-sidebar);
+        }
+        
+        .note-item-date {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        
+        .note-item-delete {
+            background: #e74c3c;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .note-item-delete:hover {
+            background: #c0392b;
+        }
+        
+        .note-item-pin {
+            background: transparent;
+            border: none;
+            font-size: 12px;
+            float: right;
+            padding: 0;
+            cursor: pointer;
+            margin-right: 4px;
+        }
+        
+        .category-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            color: white;
+            margin-top: 3px;
+        }
+        
+        .danger {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            background: #e74c3c;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        
+        .danger:hover {
+            background: #c0392b;
+        }
+        /* ─── Editor ─── */
+        
+        #editor {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-editor);
+        }
+        
+        #editor h1 {
+            margin-top: 0;
+            color: var(--text-primary);
+        }
+        
+        #note-title,
+        #note-category {
+            font-size: 14px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-editor);
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            width: 100%;
+        }
+        
+        #note-title {
+            font-size: 18px;
+        }
+        /* FEATURE STYLE: Rich Text Editor Area */
+        
+        #note {
+            flex: 1;
+            font-size: 16px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-editor);
+            color: var(--text-primary);
+            overflow-y: auto;
+            outline: none;
+            word-break: break-word;
+        }
+        
+        #note[contenteditable]:empty::before {
+            content: attr(placeholder);
+            color: var(--text-muted);
+            cursor: text;
+        }
+        
+        #toolbar {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 10px 16px;
+            border: none;
+            background: var(--button-bg);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background: var(--button-hover);
+        }
+        
+        #save_status,
+        #word-count,
+        #file_path {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        
+        #file_path {
+            word-break: break-all;
+        }
+        /* FEATURE STYLES: Modals & Controls */
+        
+        .custom-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-body {
+            background: var(--bg-editor);
+            color: var(--text-primary);
+            padding: 20px;
+            border-radius: 8px;
+            width: 340px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+        
+        .format-btn {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #555;
+            font-family: monospace;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 6px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+
+        #backup-panel {
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            padding-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        #backup-panel label {
+            font-size: 12px;
+            color: var(--text-sidebar);
+        }
+
+        #backup-interval {
+            width: 100%;
+            padding: 7px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-note-item);
+            color: var(--text-sidebar);
+        }
+
+        .small-sidebar-btn {
+            padding: 8px;
+            font-size: 12px;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <aside id="sidebar">
+            <h2>📝 Notes</h2>
+            <button id="new-note">➕ New Note</button>
+            <button id="new-window" class="small-sidebar-btn">🪟 New Window</button>
+            <input type="text" id="search" placeholder="🔍 Search notes...">
+
+            <div id="view-tabs" style="display: flex; gap: 4px; margin: 2px 0;">
+                <button id="view-notes-btn" class="tab-btn" style="background: var(--bg-note-item-active);">Active</button>
+                <button id="view-trash-btn" class="tab-btn" style="background: var(--bg-note-item);">Trash 🗑️</button>
+            </div>
+
+            <select id="category-filter">
+                <option value="">All Categories</option>
+            </select>
+            <div id="notes-list"></div>
+
+            <div id="backup-panel">
+                <label for="backup-interval">Auto backup interval (minutes)</label>
+                <input id="backup-interval" type="number" min="1" value="10">
+                <button id="choose-backup-folder" class="small-sidebar-btn">📁 Choose Backup Folder</button>
+                <button id="backup-now" class="small-sidebar-btn">💾 Backup Now</button>
+                <button id="backup-toggle" class="small-sidebar-btn">⏸ Backup Off</button>
+            </div>
+
+            <button id="delete-all" class="danger">🗑 Delete All</button>
+        </aside>
+
+        <main id="editor">
+            <h1>📝 Quick Note Taker</h1>
+
+            <input id="note-title" type="text" placeholder="Note title...">
+            <input type="text" id="note-category" placeholder="Category (e.g. Work, Personal)...">
+
+            <div id="format-bar" style="margin-bottom: 8px; display: flex; gap: 4px; align-items: center;">
+                <button id="btn-bold" class="format-btn" style="font-weight: bold;">B</button>
+                <button id="btn-italic" class="format-btn" style="font-style: italic;">I</button>
+                <button id="btn-underline" class="format-btn" style="text-decoration: underline;">U</button>
+                <button id="lock-note-btn" style="padding: 6px 12px; font-size:12px; background: #9b59b6; margin-left: auto;">🔒 Lock Note</button>
+            </div>
+
+            <div id="note" contenteditable="true" placeholder="Write your note here..."></div>
+
+            <div id="toolbar">
+                <button id="save">💾 Save</button>
+                <button id="save-as">📁 Save As</button>
+
+                <button id="export-pdf">📄 Export PDF</button>
+
+                <button id="open-file">📂 Open File</button>
+                <button id="font-increase">A+</button>
+                <button id="font-decrease">A-</button>
+                <button id="dark-mode-toggle">🌙 Dark Mode</button>
+            </div>
+
+            <p id="save_status">Ready</p>
+            <p id="word-count">Words: 0 | Characters: 0</p>
+            <p id="file_path"></p>
+        </main>
+    </div>
+
+    <div id="password-modal" class="custom-modal">
+        <div class="modal-body">
+            <h3 id="password-modal-title">Secure Note Token</h3>
+            <input type="password" id="password-input" style="width: 100%; padding: 8px; margin: 10px 0; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary);">
+            <div style="display: flex; gap: 8px; justify-content: center;">
+                <button id="password-submit-btn">OK</button>
+                <button id="password-cancel-btn" style="background:#e74c3c;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="shortcut-modal" class="custom-modal">
+        <div class="modal-body" style="width: 380px; text-align: left;">
+            <h2 style="margin-top:0; text-align: center;">⌨️ Application Hotkeys</h2>
+            <hr style="border-color: var(--border-color);">
+            <ul style="line-height: 2; padding-left: 20px;">
+                <li><strong>Ctrl + N</strong> : Create new note</li>
+                <li><strong>Ctrl + Shift + N</strong> : Open another app window</li>
+                <li><strong>Ctrl + O</strong> : Open text/markdown/html file</li>
+                <li><strong>Ctrl + S</strong> : Save note</li>
+                <li><strong>Ctrl + Shift + S</strong> : Save current note as file</li>
+                <li><strong>Ctrl + E</strong> : Export note as PDF</li>
+                <li><strong>Ctrl + H</strong> : Show this shortcuts panel</li>
+            </ul>
+            <button id="shortcut-close-btn" style="width: 100%; margin-top: 10px; background: #e74c3c;">Close View</button>
+        </div>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+
+</html>
